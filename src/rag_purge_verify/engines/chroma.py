@@ -1,8 +1,6 @@
 """ChromaDB 适配器实现"""
 from typing import List
-import chromadb
-from chromadb.config import Settings
-from .import BaseEngine, VerificationResult
+from . import BaseEngine, VerificationResult
 from ..exceptions import ConnectionError, CollectionNotFoundError
 
 
@@ -15,6 +13,8 @@ class ChromaEngine(BaseEngine):
     def connect(self, path: str = None, **kwargs) -> None:
         """连接到 ChromaDB"""
         try:
+            import chromadb
+
             if path:
                 self.client = chromadb.PersistentClient(path=path)
             else:
@@ -63,20 +63,21 @@ class ChromaEngine(BaseEngine):
         except Exception:
             raise CollectionNotFoundError(collection)
 
-        results = coll.query(
-            query_texts=[search_text],
-            n_results=100
-        )
+        # 使用数据库端的文档过滤做真实子串匹配。
+        # 不能用 query()：那是向量最近邻查询，集合非空时会把语义相近但
+        # 不含目标文本的文档也算作残留，导致合规结论必错。
+        results = coll.get(where_document={"$contains": search_text})
 
-        found_count = len(results['ids'][0]) if results['ids'] else 0
+        ids = results.get('ids') or []
+        found_count = len(ids)
         residue_items = []
 
-        if results['ids']:
-            for i, doc_id in enumerate(results['ids'][0]):
-                item = {'id': doc_id}
-                if results.get('documents') and results['documents'][0]:
-                    item['text'] = results['documents'][0][i][:100]
-                residue_items.append(item)
+        documents = results.get('documents') or []
+        for i, doc_id in enumerate(ids):
+            item = {'id': doc_id}
+            if i < len(documents) and documents[i]:
+                item['text'] = documents[i][:100]
+            residue_items.append(item)
 
         return VerificationResult(
             found_count=found_count,

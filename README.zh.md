@@ -43,13 +43,10 @@ pip install -e .
 
 ```bash
 # ChromaDB——检查元数据中是否残留用户 ID
-rag-verify chroma --collection user_docs --user-id user_123
+rag-verify chroma --collection user_docs --path ./chroma_db --user-id user_123
 
 # ChromaDB——在文档内容中搜索 PII
-rag-verify chroma --collection chat_history --text "alice@example.com"
-
-# ChromaDB——指定持久化路径
-rag-verify chroma --collection user_docs --path ./chroma_db --user-id user_123
+rag-verify chroma --collection chat_history --path ./chroma_db --text "alice@example.com"
 
 # Qdrant——检查远程服务器
 rag-verify qdrant --collection user_docs --host localhost --port 6333 --user-id user_123
@@ -64,7 +61,7 @@ rag-verify list-collections qdrant --host localhost --port 6333
 收到 GDPR 删除请求后，先删除用户记录，再确认无任何残留：
 
 ```bash
-rag-verify chroma --collection user_embeddings --user-id user_12345
+rag-verify chroma --collection user_embeddings --path ./chroma_db --user-id user_12345
 ```
 
 绿色 PASSED 盖章表示未发现残留数据。
@@ -80,8 +77,10 @@ rag-verify qdrant --collection support_tickets --text "customer@example.com"
 ## 注意事项
 
 - **性能** —— 适用于中小规模数据集；大规模数据集可能需要较长时间。
-- **准确性** —— 文本搜索基于简单的字符串匹配，可能产生误报或漏报。
+- **准确性** —— Chroma 使用 `where_document` 的 `$contains` 过滤器，Qdrant 会翻页扫描全部 point；文本搜索基于简单的子串匹配，可能产生误报或漏报。
+- **Chroma 路径** —— 请始终用 `--path` 指向持久化的 ChromaDB 目录；不指定时 CLI 会打开进程内临时库，看不到已有集合。
 - **安全性** —— 本工具仅做验证，绝不删除任何数据。
+- **退出码** —— `0` 通过，`1` 发现残留或验证出错。
 
 基于 Typer、Rich、chromadb、qdrant-client 与 pydantic 构建。
 

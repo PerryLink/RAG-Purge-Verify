@@ -32,12 +32,18 @@ def chroma(
         verifier = Verifier(engine, ui)
 
         metadata_filter = {"user_id": user_id} if user_id else None
-        verifier.verify(collection, metadata_filter=metadata_filter, text_search=text)
+        result = verifier.verify(
+            collection,
+            metadata_filter=metadata_filter,
+            text_search=text
+        )
 
         engine.close()
     except RagVerifyError as e:
         console.print(f"[red]{e}[/red]")
         raise typer.Exit(1)
+
+    raise typer.Exit(code=0 if result['passed'] else 1)
 
 
 @app.command()
@@ -62,12 +68,18 @@ def qdrant(
         verifier = Verifier(engine, ui)
 
         metadata_filter = {"user_id": user_id} if user_id else None
-        verifier.verify(collection, metadata_filter=metadata_filter, text_search=text)
+        result = verifier.verify(
+            collection,
+            metadata_filter=metadata_filter,
+            text_search=text
+        )
 
         engine.close()
     except RagVerifyError as e:
         console.print(f"[red]{e}[/red]")
         raise typer.Exit(1)
+
+    raise typer.Exit(code=0 if result['passed'] else 1)
 
 
 @app.command()
